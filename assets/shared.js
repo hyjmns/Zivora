@@ -107,13 +107,13 @@ function normalizeRemote(r){
   var img=r.img||r.image_url||r.image||r.photo_url||r.thumbnail||"";
   var gallery=parseListField(r.gallery||r.images||r.photos); if(!gallery.length&&img)gallery=[img];
   var colours=parseListField(r.colours||r.colors||r.colour||r.color);
-  return{id:(typeof r.id==="number"?r.id:null),remoteId:r.id,remote:true,name:r.name||r.title||"Untitled Bag",cat:r.cat||"Purses",sub:(SUB_FIX[r.name||r.title]||r.sub||r.category||r.sub_category||"Hand Bags"),price:price,old:Number((r.old_price!==undefined&&r.old_price!==null)?r.old_price:((r.old!==undefined&&r.old!==null)?r.old:Math.round(price*1.3))),img:img,gallery:gallery,colours:colours,badge:r.badge||"New",desc:r.desc||r.description||""};
+  return{id:(typeof r.id==="number"?r.id:null),remoteId:r.id,remote:true,name:r.name||r.title||"Untitled Bag",cat:r.cat||"Purses",sub:(SUB_FIX[r.name||r.title]||r.sub||r.category||r.sub_category||"Hand Bags"),price:price,old:Number((r.old_price!==undefined&&r.old_price!==null)?r.old_price:((r.old!==undefined&&r.old!==null)?r.old:Math.round(price*1.3))),oldExplicit:((r.old_price!==undefined&&r.old_price!==null)||(r.old!==undefined&&r.old!==null)),badgeExplicit:((r.badge!==undefined&&r.badge!==null&&r.badge!=="")),createdAt:r.created_at||"",img:img,gallery:gallery,colours:colours,badge:r.badge||"New",desc:r.desc||r.description||""};
 }
 function activeFilter(){var b=document.querySelector('.filter-btn.active');return b?b.dataset.filter:"All";}
 var SB_SQL_FIX="alter table public.products enable row level security;\nalter table public.orders enable row level security;\ngrant select on public.products to anon;\ngrant insert on public.orders to anon;\ngrant select, insert, update, delete on public.products to authenticated;\ngrant select, update on public.orders to authenticated;\ngrant usage, select on all sequences in schema public to anon, authenticated;\ndrop policy if exists \"zivora products public read\" on public.products;\ncreate policy \"zivora products public read\" on public.products for select to anon, authenticated using (true);\ndrop policy if exists \"zivora products owner manage\" on public.products;\ncreate policy \"zivora products owner manage\" on public.products for all to authenticated using (true) with check (true);\ndrop policy if exists \"zivora orders public insert\" on public.orders;\ncreate policy \"zivora orders public insert\" on public.orders for insert to anon, authenticated with check (true);\ndrop policy if exists \"zivora orders owner read\" on public.orders;\ncreate policy \"zivora orders owner read\" on public.orders for select to authenticated using (true);\ndrop policy if exists \"zivora orders owner update\" on public.orders;\ncreate policy \"zivora orders owner update\" on public.orders for update to authenticated using (true) with check (true);\nalter table public.orders add column if not exists email text;";
 function copySbSql(btn){if(navigator.clipboard)navigator.clipboard.writeText(SB_SQL_FIX).then(function(){showToast("SQL copied — paste it into the Supabase SQL Editor");});else showToast("The SQL is in the box above — copy it and run it in Supabase");}
 function showSbFix(show){var b=document.getElementById('sbFixBox');if(b)b.style.display=show?'block':'none';}
-function catalogueSig(){return PRODUCTS.map(function(p){return p.id+":"+p.name+":"+p.price+":"+p.old+":"+p.sub+":"+p.badge+":"+(p.desc||"");}).join("|");}
+function catalogueSig(){return PRODUCTS.map(function(p){return p.id+":"+p.name+":"+p.price+":"+p.old+":"+p.sub+":"+p.badge+":"+(p.desc||"")+":"+p.img+":"+(p.gallery||[]).join(",");}).join("|");}
 function loadRemoteProducts(manual){
   setSbStatus("","Supabase: connecting…");
   return sbRequest("products?select=*&order=id.asc").then(function(res){
@@ -122,24 +122,39 @@ function loadRemoteProducts(manual){
     var rows=Array.isArray(res.data)?res.data:[];
     if(!rows.length){setSbStatus("ok","Supabase: connected · products table is empty");SB_SOURCE="Website (built-in)";if(window.updateAdminStats)updateAdminStats();if(manual)showToast("Supabase is connected, but the products table is empty — press Sync");return false;}
     /* Merge remote rows into the built-in catalogue BY NAME, keeping the
-       built-in ids (1-56), photos and display order stable. Cart keys, View
+       built-in ids (1-56) and display order stable. Cart keys, View
        Details links and the product page all use the same stable ids, so the
        bag, the drawer and the checkout summary can never disagree with the
        catalogue, and no product page can flip to "not found" when Supabase
-       loads. Only price and description are overlaid from Supabase — those
-       are real columns the Admin can edit. The struck-through old price and
-       the badge are NOT overlaid: the products table has no columns for
-       them, so the remote values are just computed defaults (old = round
-       of price x 1.3, badge = "New") that would clobber the real ones.
-       Photos stay the local files. Rows with no built-in match (new pieces
-       added in Admin) are appended with stable 10000+ ids. */
+       loads. The row's remoteId is carried onto the built-in product, so an
+       Admin edit PATCHes the same row instead of creating a duplicate.
+       Everything the Admin form can set is overlaid from Supabase: price,
+       description, old/compare price (only when the row has an explicit
+       old_price, otherwise the built-in one stays), badge (only when set),
+       category, colours, and the photo + gallery — except the old base64
+       photo data from the first sync, which is ignored so the local files
+       stay the photos. If several rows share one name, the newest
+       (by created_at) wins, so a stray duplicate can never flip a price.
+       Rows with no built-in match (new pieces added in Admin) are appended
+       with stable 10000+ ids. */
     var beforeSig=catalogueSig();
     var remoteByName={};
-    rows.forEach(function(r){var rp=normalizeRemote(r);remoteByName[rp.name]=rp;});
+    rows.forEach(function(r){var rp=normalizeRemote(r);var ex=remoteByName[rp.name];if(!ex||(rp.createdAt&&ex.createdAt&&rp.createdAt>ex.createdAt))remoteByName[rp.name]=rp;});
     var merged=[];
     PRODUCTS.forEach(function(base){
       var rp=remoteByName[base.name];
-      if(rp){if(rp.price)base.price=rp.price;if(rp.desc)base.desc=rp.desc;delete remoteByName[base.name];}
+      if(rp){
+        base.remoteId=rp.remoteId;base.remote=true;
+        if(rp.price)base.price=rp.price;
+        if(rp.desc)base.desc=rp.desc;
+        if(rp.oldExplicit)base.old=rp.old;
+        if(rp.badgeExplicit)base.badge=rp.badge;
+        if(rp.sub)base.sub=rp.sub;
+        if(rp.img&&rp.img.indexOf("data:")!==0)base.img=rp.img;
+        if(rp.gallery&&rp.gallery.some(function(g){return g.indexOf("data:")!==0;}))base.gallery=rp.gallery;
+        if(rp.colours&&rp.colours.length)base.colours=rp.colours;
+        delete remoteByName[base.name];
+      }
       merged.push(base);
     });
     var nextRemote=10000;
@@ -159,8 +174,8 @@ function loadRemoteProducts(manual){
 }
 function productPayloadVariants(p){
   return [
-    {name:p.name,category:p.sub,price:p.price,old_price:p.old,image_url:p.img,description:p.desc,badge:p.badge,colours:p.colours,gallery:p.gallery},
-    {name:p.name,sub:p.sub,cat:p.cat||"Purses",price:p.price,old:p.old,img:p.img,desc:p.desc,badge:p.badge,colours:p.colours,gallery:p.gallery},
+    {name:p.name,category:p.sub,price:p.price,old_price:p.old,image_url:p.img,description:p.desc,badge:p.badge,colours:p.colours,images:p.gallery},
+    {name:p.name,category:p.sub,price:p.price,image_url:p.img,description:p.desc,colours:p.colours,images:p.gallery},
     {name:p.name,category:p.sub,price:p.price,image_url:p.img,description:p.desc},
     {name:p.name,price:p.price}
   ];
