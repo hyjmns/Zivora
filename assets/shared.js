@@ -86,7 +86,9 @@ var PRODUCTS=[
  {id:54,name:"Gold Rhinestone Pearl-Clasp Bridal Clutch",cat:"Purses",sub:"Bridal Clutch",price:2399,old:2899,img:"assets/products/p54-1.jpg",gallery:["assets/products/p54-1.jpg"],colours:["Gold"],badge:"Iconic",desc:"Gold rhinestone clutch with a pearl clasp and a gold ring handle."},
  {id:55,name:"Heart Rhinestone Bridal Clutch",cat:"Purses",sub:"Bridal Clutch",price:1999,old:2399,img:"assets/products/p55-1.jpg",gallery:["assets/products/p55-1.jpg","assets/products/p55-2.jpg"],colours:["Gold","Silver"],badge:"Bestseller",desc:"Heart-shaped rhinestone clutch with a pearl-drop chain."},
  {id:56,name:"Gold Monogram Heart Clutch",cat:"Purses",sub:"Bridal Clutch",price:1999,old:2399,img:"assets/products/p56-1.jpg",gallery:["assets/products/p56-1.jpg"],colours:["Gold"],badge:"Limited",desc:"Gold monogram heart-shaped clutch with a pearl chain strap."},
- {id:57,name:"Midnight Luxe Shoulder Bag",cat:"Purses",sub:"Shoulder Bag",price:1799,old:2099,img:"assets/products/p13-1.jpg",gallery:["assets/products/p13-1.jpg"],colours:["Black Grey","Silver Grey"],badge:"New",desc:"A statement piece with a striking black and blue pattern, elegant structured shape and refined gold-tone detailing. Designed to add a sophisticated touch to both everyday and occasion looks.\nFeaturing a beautiful white and grey pattern with elegant structured styling, this bag brings a fresh and polished look to your collection. A graceful choice for both casual outings and elegant occasions."},
+ {id:57,name:"Midnight Luxe Shoulder Bag",cat:"Purses",sub:"Shoulder Bag",price:1699,old:1899,img:"https://bzazkomaxxvdqryosrue.supabase.co/storage/v1/object/public/product-images/p1796233425139-uorj5q.jpg",gallery:["https://bzazkomaxxvdqryosrue.supabase.co/storage/v1/object/public/product-images/p1796233377282-soy2a8.jpg"],colours:["Black Blue"],badge:"New",desc:"A statement piece with a striking black and blue pattern, elegant structured shape and refined gold-tone detailing. Designed to add a sophisticated touch to both everyday and occasion looks."},
+ {id:58,name:"Ivory Charm Shoulder Bag",cat:"Purses",sub:"Shoulder Bag",price:1699,old:1899,img:"https://bzazkomaxxvdqryosrue.supabase.co/storage/v1/object/public/product-images/p1796233558976-si1jgz.jpg",gallery:["https://bzazkomaxxvdqryosrue.supabase.co/storage/v1/object/public/product-images/p1796233558976-si1jgz.jpg"],colours:["White Grey"],badge:"New",desc:"Featuring a beautiful white and grey pattern with elegant structured styling, this bag brings a fresh and polished look to your collection. A graceful choice for both casual outings and elegant occasions.\n3. Champagne Grace Shoulder B"},
+ {id:59,name:"Rose Avenue Tote Bag",cat:"Purses",sub:"Long Hand Bag",price:2199,old:2499,img:"https://bzazkomaxxvdqryosrue.supabase.co/storage/v1/object/public/product-images/p1796233960523-cblfpt.jpg",gallery:["https://bzazkomaxxvdqryosrue.supabase.co/storage/v1/object/public/product-images/p1796233960523-cblfpt.jpg"],colours:["Pink"],badge:"New",desc:"With its spacious-looking silhouette, soft pink finish and long shoulder handles, this tote brings together effortless style and everyday practicality. A chic choice for carrying your essentials in style."},
 ];
 /* ================= SUPABASE CONNECTION ================= */
 var SUPABASE_URL="https://bzazkomaxxvdqryosrue.supabase.co";
@@ -283,6 +285,24 @@ function renderBestSellers(){
   });
   bindTilt();
 }
+/* Product count — shown everywhere from the live catalogue, so adding or
+   removing a product updates every count on the site by itself. No one
+   has to edit a number in the code ever again. */
+function updateCounts(){
+  var n=PRODUCTS.length;
+  document.querySelectorAll('[data-count]').forEach(function(el){el.textContent=n;});
+  if(document.title)document.title=document.title.replace(/\d+ Luxury Handbags/,n+" Luxury Handbags");
+  var md=document.querySelector('meta[name="description"]');
+  if(md&&md.content)md.content=md.content.replace(/Browse all \d+/,"Browse all "+n).replace(/\d+ designs/,n+" designs");
+  var ogd=document.querySelector('meta[property="og:description"]');
+  if(ogd&&ogd.content)ogd.content=ogd.content.replace(/Browse all \d+/,"Browse all "+n).replace(/\d+ handbag designs/,n+" handbag designs").replace(/\d+ designs/,n+" designs");
+  var ogt=document.querySelector('meta[property="og:title"]');
+  if(ogt&&ogt.content)ogt.content=ogt.content.replace(/\d+ Luxury Handbags/,n+" Luxury Handbags");
+  document.querySelectorAll('script[type="application/ld+json"]').forEach(function(s){
+    if(!s.textContent)return;
+    s.textContent=s.textContent.replace(/\d+ luxury purse designs/,n+" luxury purse designs").replace(/\d+ designs/,n+" designs");
+  });
+}
 function applySettings(){
   /* announcement bar — every copy on the page, incl. the in-preview views */
   document.querySelectorAll('.topbar').forEach(function(el){el.textContent=setting("announcement");});
@@ -331,6 +351,7 @@ function applySettings(){
   document.querySelectorAll('a[href*="youtube.com/"]').forEach(function(a){a.href=yt;var u=yt.replace(/\/$/,"").split("/").pop().replace(/^@/,"");if(u)a.textContent=a.textContent.replace(/@[^)]+\)/,"@"+u+")");});
   /* Best Sellers grid — from the catalogue, so a badge change shows here too */
   renderBestSellers();
+  updateCounts();
 }
 
 
