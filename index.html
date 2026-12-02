@@ -412,7 +412,7 @@ alter table public.orders add column if not exists email text;</pre>
           <div class="full"><label>Main Photo URL<input id="pfImg" placeholder="assets/products/p01-1.jpg or an https://… image link"></label></div>
           <div class="full"><label>Upload Photo (from your phone)<input type="file" id="pfUpload" accept="image/*"></label><p style="font-size:.82rem;color:var(--muted);margin:.3rem 0 0">Pick a photo from your phone — it uploads to ZIVORA storage. The first photo becomes the Main Photo; every photo after that is added to the Gallery below, so the Main Photo never changes.</p></div>
           <div class="full"><label>Gallery Photo URLs (one per line, or comma separated)<textarea id="pfGallery" rows="2" placeholder="assets/products/p01-1.jpg, assets/products/p01-2.jpg"></textarea></label></div>
-          <div class="full"><label>Colours (comma separated)<input id="pfColours" placeholder="Brown, Black, Pink"></label></div>
+          <div class="full"><label>Colours<input id="pfColours" placeholder="e.g. Brown, Black, Pink"></label><p style="font-size:.82rem;color:var(--muted);margin:.3rem 0 0">Type a colour name below and tap Add — add one colour at a time. These become the colour options on the product page.</p><div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.45rem"><input id="pfColourAdd" placeholder="Colour name" style="flex:1;min-width:0"><button type="button" id="pfColourAddBtn" class="btn btn-small btn-burgundy">+ Add colour</button></div><div id="pfColourChips" style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.45rem"></div></div>
           <div class="full"><label>Description<textarea id="pfDesc" rows="3" placeholder="A short description of the product…"></textarea></label></div>
         </div>
         <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
@@ -1045,6 +1045,7 @@ function openProductForm(id){
     document.getElementById('pfPrice').value=p.price;document.getElementById('pfOld').value=p.old||"";document.getElementById('pfImg').value=p.img||"";
     document.getElementById('pfGallery').value=(p.gallery||[]).join(", ");document.getElementById('pfColours').value=(p.colours||[]).join(", ");document.getElementById('pfDesc').value=p.desc||"";
   }
+  renderColourChips();
   f.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function hideProductForm(){document.getElementById('productForm').style.display="none";}
@@ -1077,11 +1078,11 @@ document.getElementById('pfUpload').addEventListener('change',function(){
           if(!imgEl.value.trim()){
             imgEl.value=url;
             if(!g.value.trim())g.value=url;
-            msg.textContent="Photo uploaded ✓ — set as the Main Photo.";
+            msg.textContent="Photo uploaded ✓ — set as the Main Photo. Press Save Product below to save it.";
           }else{
             var cur=g.value.trim();
             if(cur.indexOf(url)<0)g.value=cur?cur+"\n"+url:url;
-            msg.textContent="Photo uploaded ✓ — added to the Gallery. The Main Photo stays the same.";
+            msg.textContent="Photo uploaded ✓ — added to the Gallery. The Main Photo stays the same. Press Save Product below to save it.";
           }
         }).catch(function(){msg.textContent="Photo upload failed (network). Please try again.";});
       },'image/jpeg',0.82);
@@ -1092,6 +1093,36 @@ document.getElementById('pfUpload').addEventListener('change',function(){
   reader.readAsDataURL(file);
   this.value='';
 });
+/* ---- Colours: tap "+ Add colour" to add one colour at a time as a chip.
+   Chips stay in sync with the pfColours field (the submit handler reads it). */
+function renderColourChips(){
+  var box=document.getElementById('pfColourChips'); if(!box)return;
+  var list=parseListField(document.getElementById('pfColours').value);
+  box.innerHTML='';
+  list.forEach(function(c){
+    var s=document.createElement('span');
+    s.textContent=c+' ×';
+    s.style.cssText='background:#f5e6d3;border:1px solid #b8933a;color:#5b2333;border-radius:999px;padding:.2rem .6rem;font-size:.85rem;cursor:pointer';
+    s.title='Tap to remove this colour';
+    s.onclick=function(){
+      var cur=parseListField(document.getElementById('pfColours').value).filter(function(x){return x!==c;});
+      document.getElementById('pfColours').value=cur.join(', ');
+      renderColourChips();
+    };
+    box.appendChild(s);
+  });
+}
+document.getElementById('pfColourAddBtn').addEventListener('click',function(){
+  var inp=document.getElementById('pfColourAdd');
+  var c=inp.value.trim(); if(!c)return;
+  var cur=parseListField(document.getElementById('pfColours').value);
+  if(cur.indexOf(c)<0)cur.push(c);
+  document.getElementById('pfColours').value=cur.join(', ');
+  inp.value='';
+  renderColourChips();
+  inp.focus();
+});
+document.getElementById('pfColours').addEventListener('input',renderColourChips);
 document.getElementById('productForm').addEventListener('submit',function(e){
   e.preventDefault();
   var idVal=document.getElementById('pfId').value;
