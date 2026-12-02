@@ -297,7 +297,17 @@ form.checkout h3{font-size:1.9rem;color:var(--burgundy);margin:.1rem 0 .4rem}
 .admin-tabs{display:flex;gap:.5rem;padding:1rem 1.4rem 0;flex-wrap:wrap}
 .admin-tab{border:1px solid rgba(193,154,75,.6);background:#fff;color:var(--burgundy);border-radius:999px;padding:.6rem 1.3rem;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
 .admin-tab.active{background:var(--burgundy);color:var(--gold-light);border-color:var(--burgundy)}
-.admin-body{padding:1.2rem 1.4rem 1.6rem;flex:1;min-height:0;overflow-y:auto}
+.admin-body{padding:1.2rem 1.4rem 1.6rem;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+@media(max-width:680px){
+  /* Admin panel scrolls as a whole on phones: the modal itself is the
+     scroller so a swipe anywhere moves the panel; the burgundy head
+     stays pinned at the top. Desktop keeps the inner .admin-body scroll. */
+  #adminModal.show{display:block;overflow-y:auto;padding:0}
+  #adminModal .admin-card{height:auto;max-height:none!important;display:block;overflow:visible;border-radius:0}
+  #adminModal .admin-head{position:sticky;top:0;z-index:5}
+  #adminModal .admin-body{overflow:visible}
+  .admin-form .f-grid{grid-template-columns:1fr}
+}
 .admin-toolbar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
 .admin-toolbar input[type="search"]{flex:1;min-width:180px;border:1px solid #d9c69a;border-radius:999px;padding:.7rem 1rem;font-family:inherit;font-size:.95rem;background:#fff}
 .btn-small{padding:.65rem 1.15rem;font-size:.75rem;min-height:44px}
