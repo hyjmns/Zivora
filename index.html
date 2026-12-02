@@ -203,7 +203,7 @@
         <h2 id="featName">Peacock Crystal Bridal Clutch</h2>
         <div class="stars">★★★★★ <span style="color:var(--muted);letter-spacing:0">(4.9 · 120+ reviews)</span></div>
         <p class="desc" id="featDesc">Velvet clutch with a crystal peacock motif and a chain strap.</p>
-        <div class="price"><b id="featPrice">PKR 7,500</b><s id="featOld">PKR 9,749</s></div>
+        <div class="price"><b id="featPrice">PKR 1,699</b><s id="featOld">PKR 1,999</s></div>
         <div class="buy-row" style="max-width:430px;margin-top:.4rem">
           <button class="btn btn-burgundy" id="featAdd" type="button">Add to Cart</button>
           <button class="btn btn-gold" id="featShopNow" type="button">Shop Now</button>
@@ -820,6 +820,15 @@ document.getElementById('wishBtn').onclick=function(){
   if(b)b.onclick=function(){shopNow(50);};
   if(im)im.onclick=function(){goProduct(50);};
 })();
+/* featured price: always follow the catalogue (Peacock, id 50) — an Admin
+   price change now updates this banner too, instead of staying stuck. */
+window.onProductsReady=function(){
+  var p=prod(50); if(!p)return;
+  var fp=document.getElementById('featPrice'),fo=document.getElementById('featOld');
+  if(fp)fp.textContent=fmt(p.price);
+  if(fo)fo.textContent=p.old?fmt(p.old):"";
+};
+window.onProductsReady();
 /* best sellers: wire each static card by its product name */
 document.querySelectorAll('#bestGrid .pcard').forEach(function(card){
   var h=card.querySelector('h3'); if(!h)return;
