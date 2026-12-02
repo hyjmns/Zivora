@@ -208,7 +208,7 @@ header.site{position:sticky;top:0;z-index:60;background:rgba(251,246,236,.92);ba
 
 /* footer */
 footer{background:var(--burgundy);color:#ecd9bd}
-.foot{max-width:1280px;margin:0 auto;padding:3.5rem 1.25rem 1.5rem;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:2rem}
+.foot{max-width:1280px;margin:0 auto;padding:3.5rem 1.25rem 1.5rem;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:2rem}
 .foot h4{font-family:'Cormorant Garamond',serif;color:var(--gold-light);font-size:1.3rem;margin:.2rem 0 .8rem}
 .foot a{display:block;color:#ecd9bd;text-decoration:none;padding:.32rem 0;font-weight:300;font-size:.95rem}
 .foot a:hover{color:#fff}
