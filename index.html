@@ -410,7 +410,7 @@ alter table public.orders add column if not exists email text;</pre>
           <div><label>Price (PKR) *<input required="" id="pfPrice" type="number" min="0" step="1" placeholder="3500"></label></div>
           <div><label>Old / Compare Price (PKR)<input id="pfOld" type="number" min="0" step="1" placeholder="4549"></label></div>
           <div class="full"><label>Main Photo URL<input id="pfImg" placeholder="assets/products/p01-1.jpg or an https://… image link"></label></div>
-          <div class="full"><label>Upload Photo (from your phone)<input type="file" id="pfUpload" accept="image/*"></label><p style="font-size:.82rem;color:var(--muted);margin:.3rem 0 0">Pick a photo from your phone — it uploads to ZIVORA storage and fills the Main Photo URL above.</p></div>
+          <div class="full"><label>Upload Photo (from your phone)<input type="file" id="pfUpload" accept="image/*"></label><p style="font-size:.82rem;color:var(--muted);margin:.3rem 0 0">Pick a photo from your phone — it uploads to ZIVORA storage. The first photo becomes the Main Photo; every photo after that is added to the Gallery below, so the Main Photo never changes.</p></div>
           <div class="full"><label>Gallery Photo URLs (one per line, or comma separated)<textarea id="pfGallery" rows="2" placeholder="assets/products/p01-1.jpg, assets/products/p01-2.jpg"></textarea></label></div>
           <div class="full"><label>Colours (comma separated)<input id="pfColours" placeholder="Brown, Black, Pink"></label></div>
           <div class="full"><label>Description<textarea id="pfDesc" rows="3" placeholder="A short description of the product…"></textarea></label></div>
@@ -1072,9 +1072,17 @@ document.getElementById('pfUpload').addEventListener('change',function(){
         .then(function(res){
           if(!res.ok){msg.textContent="Photo upload failed ("+(res.status||"network")+"). Please check the Supabase Storage setup, then try again.";return;}
           var url=SUPABASE_URL+"/storage/v1/object/public/product-images/"+name;
-          document.getElementById('pfImg').value=url;
-          var g=document.getElementById('pfGallery'); if(!g.value.trim())g.value=url;
-          msg.textContent="Photo uploaded ✓ — it will be saved with this product.";
+          var imgEl=document.getElementById('pfImg');
+          var g=document.getElementById('pfGallery');
+          if(!imgEl.value.trim()){
+            imgEl.value=url;
+            if(!g.value.trim())g.value=url;
+            msg.textContent="Photo uploaded ✓ — set as the Main Photo.";
+          }else{
+            var cur=g.value.trim();
+            if(cur.indexOf(url)<0)g.value=cur?cur+"\n"+url:url;
+            msg.textContent="Photo uploaded ✓ — added to the Gallery. The Main Photo stays the same.";
+          }
         }).catch(function(){msg.textContent="Photo upload failed (network). Please try again.";});
       },'image/jpeg',0.82);
     };
@@ -1082,6 +1090,7 @@ document.getElementById('pfUpload').addEventListener('change',function(){
     im.src=e.target.result;
   };
   reader.readAsDataURL(file);
+  this.value='';
 });
 document.getElementById('productForm').addEventListener('submit',function(e){
   e.preventDefault();
