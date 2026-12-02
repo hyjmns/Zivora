@@ -168,7 +168,7 @@ function loadRemoteProducts(manual){
        in that same moment, so a fast Add to Cart tap could be swallowed. */
     var changed=catalogueSig()!==beforeSig;
     if(changed){renderProducts(activeFilter());updateCart();}
-    if(window.updateAdminStats)updateAdminStats();if(window.renderAdminProducts)renderAdminProducts();if(window.onProductsReady)window.onProductsReady(changed);
+    if(window.updateAdminStats)updateAdminStats();if(window.renderAdminProducts)renderAdminProducts();if(window.onProductsReady)window.onProductsReady(changed);applySettings();
     if(manual)showToast("Supabase products loaded ✦ "+PRODUCTS.length+" products");
     return true;
   });
@@ -216,6 +216,123 @@ function saveOrderRemote(order){
   return attempt();
 }
 /* ================= END SUPABASE ================= */
+/* ================= SITE SETTINGS (Admin-editable) =================
+   A small key/value table in Supabase (site_settings) holds the words,
+   images and choices Saqib changes from the Admin panel — announcement,
+   hero words, featured product, Shop the Pair, Story, contact, hours,
+   social links, Best Sellers order. The site reads them on every load
+   and applies them at once, so an Admin save shows live immediately
+   with no redeploy. If the table cannot be reached, the built-in
+   defaults below (the live values) are used, so the site never breaks. */
+var SETTINGS={};
+var SETTING_DEFAULTS={
+  announcement:"Complimentary delivery across Pakistan on orders over PKR 5,000 \u2726 Cash on Delivery available",
+  heroTitle:"Elegance",heroScript:"in Every Detail",
+  heroSub:"Discover timeless handbags designed to elevate your everyday style.",
+  featuredId:"50",pairA:"37",pairB:"52",pairPrice:"3599",
+  pairImg:"assets/prod-pair.jpg",
+  pairText:"Our stylists pair the season's two icons \u2014 the Christian Dior two-piece set for the day, the glitter clutch for the evening. One wardrobe, two entrances, remembered forever.",
+  storyImg1:"assets/products/p52-1.jpg",storyImg2:"assets/prod-tote.jpg",
+  storyHeading:"Made Slowly, Worn Boldly",
+  storyText1:"ZIVORA began with a simple belief \u2014 the bag on her arm should be as unforgettable as the woman carrying it. Every purse is cut, stitched and edged in small batches by artisans who sign their work inside the lining.",
+  storyText2:"Champagne beige for softness. Deep burgundy for power. Soft gold for the light she carries with her. That is the ZIVORA palette \u2014 and it is unmistakably hers.",
+  contactEmail:"zivorapurse@gmail.com",contactPhone:"03112874867",
+  hours:"Monday \u2013 Saturday: 11:00 AM \u2013 11:00 PM, Sunday: Closed",
+  instagram:"https://www.instagram.com/zivora_18",
+  youtube:"https://www.youtube.com/@zivora_18",
+  bestOrder:"48,55,1,36,42,22,26,37"
+};
+function setting(k){var v=SETTINGS[k];return (v===undefined||v===null||v==="")?SETTING_DEFAULTS[k]:v;}
+function setText(sel,txt){var el=document.querySelector(sel);if(el&&txt!==undefined&&txt!==null)el.textContent=txt;}
+function phoneDigits(ph){var d=String(ph||"").replace(/\D/g,"");if(d.indexOf("92")===0)d=d.slice(2);else if(d.charAt(0)==="0")d=d.slice(1);return d;}
+function loadSettings(){
+  return sbRequest("site_settings?select=key,value").then(function(res){
+    if(res.ok&&Array.isArray(res.data)){res.data.forEach(function(r){SETTINGS[r.key]=r.value;});}
+    applySettings();
+    return true;
+  }).catch(function(){applySettings();return false;});
+}
+function bestGridSig(list){return list.map(function(p){return p.id+":"+p.price+":"+p.old+":"+p.badge;}).join("|");}
+var _bestSig="";
+function renderBestSellers(){
+  var g=document.getElementById('bestGrid');if(!g)return;
+  var order=String(setting("bestOrder")||"").split(",").map(function(s){return parseInt(s.trim(),10);}).filter(function(n){return !isNaN(n);});
+  var list=[];
+  if(order.length){order.forEach(function(id){var p=prod(id);if(p&&p.badge==="Bestseller")list.push(p);});}
+  if(!list.length){PRODUCTS.forEach(function(p){if(p.badge==="Bestseller")list.push(p);});}
+  var sig=bestGridSig(list);
+  if(sig===_bestSig&&g.children.length)return;
+  _bestSig=sig;
+  g.innerHTML="";
+  list.forEach(function(p){
+    var d=document.createElement('article');d.className="pcard tilt";
+    d.innerHTML='<div class="pimg"><span class="badge">'+escHtml(p.badge)+'</span>'+
+      '<button class="heart'+(wishlist[p.id]?' on':'')+'" aria-label="Add to wishlist">\u2665</button>'+
+      '<img src="'+escHtml(imgSrc(p.img))+'" alt="'+escHtml(p.name)+'" loading="lazy" decoding="async">'+
+      '<button class="quick">View Details</button></div>'+
+      '<div class="pbody"><span class="cat">'+escHtml(p.cat)+' \u00b7 '+escHtml(p.sub)+'</span><h3>'+escHtml(p.name)+'</h3>'+colourDots(p)+
+      '<div class="stars">\u2605\u2605\u2605\u2605\u2605</div><div class="price"><b>'+fmt(p.price)+'</b>'+(p.old?'<s>'+fmt(p.old)+'</s>':'')+'</div>'+
+      '<div class="card-actions"><button class="add-btn">Add to Cart</button><button class="shop-btn">Shop Now</button></div></div>';
+    d.querySelector('.heart').onclick=function(e){e.stopPropagation();toggleWish(p.id,this);};
+    d.querySelector('.quick').onclick=function(){goProduct(p.id);};
+    d.querySelector('.pimg img').onclick=function(){goProduct(p.id);};
+    d.querySelector('.add-btn').onclick=function(){addToCart(p.id);};
+    d.querySelector('.shop-btn').onclick=function(){shopNow(p.id);};
+    var h3=d.querySelector('h3');h3.style.cursor='pointer';h3.onclick=function(){goProduct(p.id);};
+    g.appendChild(d);
+  });
+  bindTilt();
+}
+function applySettings(){
+  /* announcement bar — every copy on the page, incl. the in-preview views */
+  document.querySelectorAll('.topbar').forEach(function(el){el.textContent=setting("announcement");});
+  /* hero words */
+  setText('.hero-title',setting("heroTitle"));
+  setText('.hero-script',setting("heroScript"));
+  setText('.hero-sub',setting("heroSub"));
+  /* featured product — name, photo, words, price and buttons all follow it */
+  var fid=parseInt(setting("featuredId"),10);var fp=prod(fid);
+  if(fp){
+    var fi=document.getElementById('featImg');if(fi){fi.src=imgSrc(fp.img);fi.alt=fp.name;}
+    setText('#featName',fp.name);
+    setText('#featDesc',fp.desc);
+    var fpr=document.getElementById('featPrice');if(fpr)fpr.textContent=fmt(fp.price);
+    var fo=document.getElementById('featOld');if(fo)fo.textContent=fp.old?fmt(fp.old):"";
+    var fa=document.getElementById('featAdd');if(fa)fa.onclick=function(){addToCart(fp.id);};
+    var fs=document.getElementById('featShopNow');if(fs)fs.onclick=function(){shopNow(fp.id);};
+    var fl=document.getElementById('featLink');if(fl)fl.href=ZVPAGES+"product.html?id="+fp.id;
+    if(fi)fi.onclick=function(){goProduct(fp.id);};
+  }
+  /* Shop the Pair — both products, bundle price, banner photo, words */
+  var pa=prod(parseInt(setting("pairA"),10)),pb=prod(parseInt(setting("pairB"),10));
+  var pairBtn=document.getElementById('editPairBtn');
+  if(pairBtn){
+    var pp=parseInt(setting("pairPrice"),10)||0;
+    pairBtn.textContent="Shop the Pair \u2014 "+fmt(pp);
+    pairBtn.onclick=function(){if(pa&&!cart[pa.id])addToCart(pa.id);if(pb&&!cart[pb.id])addToCart(pb.id);openCart();};
+  }
+  var pairImg=document.getElementById('editImg');
+  if(pairImg){pairImg.src=imgSrc(setting("pairImg"));pairImg.alt="The ZIVORA Edit \u2014 Shop the Pair"+((pa&&pb)?": "+pa.name+" and "+pb.name:"");}
+  setText('#editText',setting("pairText"));
+  /* Story — both photos, heading and words */
+  var s1=document.getElementById('storyImgA');if(s1)s1.src=imgSrc(setting("storyImg1"));
+  var s2=document.getElementById('storyImgB');if(s2)s2.src=imgSrc(setting("storyImg2"));
+  setText('#storyHeading',setting("storyHeading"));
+  setText('#storyText1',setting("storyText1"));
+  setText('#storyText2',setting("storyText2"));
+  /* contact + hours — every copy on the page */
+  var em=setting("contactEmail"),ph=setting("contactPhone"),hrs=setting("hours");
+  document.querySelectorAll('a[href^="mailto:"]').forEach(function(a){a.href="mailto:"+em;a.textContent=em;});
+  document.querySelectorAll('a[href^="tel:"]').forEach(function(a){a.href="tel:+92"+phoneDigits(ph);a.textContent=ph;});
+  document.querySelectorAll('.contact-hours').forEach(function(el){el.textContent=hrs;});
+  /* social links — footer + Stay Connected */
+  var ig=setting("instagram"),yt=setting("youtube");
+  document.querySelectorAll('a[href*="instagram.com/"]').forEach(function(a){a.href=ig;var u=ig.replace(/\/$/,"").split("/").pop();if(u)a.textContent=a.textContent.replace(/@\S+$/,"@"+u);});
+  document.querySelectorAll('a[href*="youtube.com/"]').forEach(function(a){a.href=yt;var u=yt.replace(/\/$/,"").split("/").pop().replace(/^@/,"");if(u)a.textContent=a.textContent.replace(/@[^)]+\)/,"@"+u+")");});
+  /* Best Sellers grid — from the catalogue, so a badge change shows here too */
+  renderBestSellers();
+}
+
 
 var cart={}, wishlist={};
 function fmt(n){return "PKR "+n.toLocaleString("en-PK");}
@@ -478,6 +595,11 @@ updateCart();
 (function(){var wc=document.getElementById('wishCount'); if(wc){var n=Object.keys(wishlist).length; wc.textContent=n; wc.style.display=n?'grid':'none';}})();
 /* auto-load live products on page open (fallback = built-in 56) */
 loadRemoteProducts(false);
+/* Site settings: apply the built-in defaults at once (so the Best
+   Sellers grid renders immediately), then fetch the live settings
+   from Supabase and re-apply — an Admin save shows live at once. */
+applySettings();
+loadSettings();
 
 /* ===== Header Collection dropdown: tap-to-open on touch devices (hover and
    keyboard focus open it on desktop via CSS). First tap on Collection opens
