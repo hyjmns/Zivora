@@ -497,7 +497,7 @@ function toggleWish(id,btn){
 /* cart */
 function cartQty(){var t=0;for(var k in cart)t+=cart[k];return t;}
 function cartTotal(){var t=0;for(var k in cart){var p=prod(+k);if(p)t+=p.price*cart[k];}return t;}
-function addToCart(id){cart[id]=(cart[id]||0)+1;updateCart();showToast(prod(id).name+" added to your bag 👜");}
+function addToCart(id){cart[id]=(cart[id]||0)+1;updateCart();showToast(prod(id).name+" added to your bag 👜");if(typeof fbq==="function"){var _p=prod(id);if(_p)fbq("track","AddToCart",{content_ids:[_p.id],content_name:_p.name,content_type:"product",value:_p.price,currency:"PKR"});}}
 /* Shop Now = buy-now: add this piece ONLY if it is not already in the
    bag, then go straight to checkout — so a piece already added does not
    get counted twice at checkout. */
@@ -582,6 +582,8 @@ document.addEventListener('keydown',function(e){
    same summary, form and order save) opens instead. */
 function openCheckout(){
   if(!cartQty()){showToast("Your bag is empty — add a piece first");return;}
+  /* Meta Pixel: checkout started */
+  if(typeof fbq==="function")fbq("track","InitiateCheckout",{value:cartTotal(),currency:"PKR",num_items:cartQty()});
   saveCart();
   try{
     if(window.location.protocol==='blob:'&&typeof window.openCheckoutView==='function'){

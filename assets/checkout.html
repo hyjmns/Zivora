@@ -52,6 +52,23 @@
   .co-card form.checkout,.co-sum{padding:1.3rem}
 }
 </style>
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1514523617403401');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1514523617403401&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
 </head>
 <body>
 
@@ -177,7 +194,7 @@
   <div class="side-foot"><b>Cash on Delivery</b> available · Free delivery on orders over <b>PKR 5,000</b> · 7-day easy exchange</div>
 </aside>
 <script>window.ZV={root:"../",pages:""};</script>
-<script src="shared.js?v=50"></script>
+<script src="shared.js?v=51"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
 document.getElementById('wishBtn').onclick=function(){
@@ -246,6 +263,8 @@ document.getElementById('coForm').addEventListener('submit',function(e){
   var fullName=((fd.get('first_name')||"")+" "+(fd.get('last_name')||"")).replace(/\s+/g," ").trim();
   var fullAddress=[fd.get('address')||"",fd.get('house_no')||"",fd.get('apartment')||""].map(function(x){return String(x).trim();}).filter(Boolean).join(", ");
   var order={order_no:no,name:fullName,email:fd.get('email')||"",phone:fd.get('phone')||"",address:fullAddress,city:"",pay:fd.get('pay')||"Cash on Delivery (COD)",notes:fd.get('notes')||"",items:items,subtotal:sub,delivery:del,total:total};
+  /* Meta Pixel: order placed (value in PKR) */
+  if(typeof fbq==="function")fbq("track","Purchase",{value:total,currency:"PKR",content_ids:items.map(function(it){return it.id;}),content_type:"product"});
   document.getElementById('orderNo').textContent="Order No: "+no+" · Saving…";
   var sd=document.getElementById('successDetail'); sd.textContent="";
   var b1=document.createElement('b'); b1.textContent=order.name;

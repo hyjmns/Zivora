@@ -36,6 +36,23 @@
 .contact-form-card{background:#fff;border:1px solid #efe3cb;border-radius:20px;padding:1.9rem;margin-top:.4rem}
 .contact-sign{font-family:'Cormorant Garamond',serif;font-size:1.5rem;color:var(--burgundy);font-weight:700;letter-spacing:.04em;margin-top:1.4rem}
 </style>
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1514523617403401');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1514523617403401&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
 </head>
 <body>
 
@@ -149,7 +166,7 @@
   <div class="side-foot"><b>Cash on Delivery</b> available · Free delivery on orders over <b>PKR 5,000</b> · 7-day easy exchange</div>
 </aside>
 <script>window.ZV={root:"../",pages:""};</script>
-<script src="shared.js?v=50"></script>
+<script src="shared.js?v=51"></script>
 <script>
 document.getElementById('wishBtn').onclick=function(){
   var n=Object.keys(wishlist).length;
